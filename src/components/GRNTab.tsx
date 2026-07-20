@@ -337,12 +337,29 @@ const printGRN = async (grn: GRNFull) => {
 
 // ─── Autocomplete Cell ────────────────────────────────────────────────────────
 
+// Flags near-duplicate free-text entries (e.g. "Textile" vs "Textiles") so
+// they don't silently fragment into separate lookup values — this is what
+// broke the stock ledger match for GDN-00004 vs GRN-00002.
+function findCloseMatch(value: string, options: string[]): string | null {
+  const v = value.trim().toLowerCase();
+  if (!v) return null;
+  if (options.some(o => o.toLowerCase() === v)) return null;
+  for (const o of options) {
+    const ol = o.toLowerCase();
+    const lenDiff = Math.abs(ol.length - v.length);
+    if (lenDiff > 0 && lenDiff <= 3 && (ol.startsWith(v) || v.startsWith(ol))) return o;
+  }
+  return null;
+}
+
 function AutocompleteCell({ value, options, placeholder, onChange }: {
   value: string; options: string[]; placeholder?: string; onChange: (v: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [filtered, setFiltered] = useState<string[]>([]);
   const ref = useRef<HTMLDivElement>(null);
+
+  const closeMatch = findCloseMatch(value, options);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -393,6 +410,20 @@ function AutocompleteCell({ value, options, placeholder, onChange }: {
             >{opt}</li>
           ))}
         </ul>
+      )}
+      {!open && closeMatch && (
+        <div
+          onMouseDown={() => onChange(closeMatch)}
+          title="Click to use the existing spelling"
+          style={{
+            position: "absolute", zIndex: 40, top: "100%", left: 0,
+            marginTop: "1px", background: "#fffbeb", border: "1px solid #fde68a",
+            color: "#92400e", fontSize: "10.5px", padding: "2px 6px",
+            borderRadius: "4px", whiteSpace: "nowrap", cursor: "pointer",
+          }}
+        >
+          Did you mean "<strong>{closeMatch}</strong>"?
+        </div>
       )}
     </div>
   );
