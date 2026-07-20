@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "../lib/supabase";
+import StockLedgerPanel from "./StockLedgerPanel";
+import { fetchStockLedgers, type LedgerEntry } from "../lib/stockLedger";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -179,9 +181,31 @@ const copyGRNToClipboard = async (grn: GRNFull) => {
   await modernCopy() || execCommandCopy();
 };
 
+// ─── Stock ledger HTML (for print) ────────────────────────────────────────────
+
+const ledgerTableHtml = (commodity: string, entries: LedgerEntry[]) => {
+  const rows = entries.map(e => `
+    <tr>
+      <td>${e.date ? new Date(e.date).toLocaleDateString("en-GB") : "—"}</td>
+      <td>${e.ref}</td>
+      <td class="r">${e.qtyIn > 0 ? e.qtyIn : "—"}</td>
+      <td class="r">${e.qtyOut > 0 ? e.qtyOut : "—"}</td>
+      <td class="r" style="font-weight:bold;">${e.balance}</td>
+      <td>${e.remarks || "—"}</td>
+    </tr>`).join("");
+  return `
+    <div style="margin-bottom:8px;">
+      <div style="font-weight:bold;font-size:8pt;color:#1e293b;margin-bottom:3px;">${commodity} — Stock Ledger</div>
+      <table class="ledger">
+        <thead><tr><th>Date</th><th>Ref</th><th class="r">IN</th><th class="r">OUT</th><th class="r">Bal</th><th>Remarks</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="6" style="text-align:center;color:#999;">No movement</td></tr>`}</tbody>
+      </table>
+    </div>`;
+};
+
 // ─── Print GRN ────────────────────────────────────────────────────────────────
 
-const printGRN = (grn: GRNFull) => {
+const printGRN = async (grn: GRNFull) => {
   const items = grn.storage_grn_items || [];
   const date = new Date(grn.received_date).toLocaleDateString("en-GB");
   const customerName = grn.customers?.company_name || "—";
@@ -192,13 +216,21 @@ const printGRN = (grn: GRNFull) => {
 
   const win = window.open("", "_blank", "width=900,height=700");
   if (!win) return;
+  win.document.write(`<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#94a3b8;">Preparing GRN…</body></html>`);
+
+  const commodities = items.map((i: any) => i.commodity).filter(Boolean);
+  const ledgers = await fetchStockLedgers(grn.customer_id, commodities);
+  const ledgerHtml = Object.entries(ledgers).map(([c, entries]) => ledgerTableHtml(c, entries)).join("");
+
+  win.document.open();
   win.document.write(`<!DOCTYPE html>
 <html>
 <head>
   <title>GRN - ${grn.grn_number}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Calibri',Calibri,sans-serif; font-size: 10pt; padding: 24px; padding-top: 30mm; color: #111; }
+    body { font-family: 'Calibri',Calibri,sans-serif; font-size: 10pt; padding: 24px; color: #111; }
+    .doc-header { width: 100%; display: block; margin-bottom: 10mm; }
     h1 { font-size: 13pt; margin-bottom: 4px; color: #1e293b; font-family: 'Calibri',Calibri,sans-serif; }
     .subtitle { font-size: 11px; color: #64748b; margin-bottom: 16px; }
     .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-family: 'Calibri',Calibri,sans-serif; font-size: 10pt; }
@@ -211,14 +243,21 @@ const printGRN = (grn: GRNFull) => {
     .cargo-table .ctr { text-align: center; }
     .totals-row { background: #eef2ff; font-weight: bold; }
     h3 { font-size: 10pt; margin-bottom: 8px; color: #1e293b; font-family: 'Calibri',Calibri,sans-serif; }
-    .footer { margin-top: 32px; display: flex; justify-content: space-between; font-size: 9pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; font-family: 'Calibri',Calibri,sans-serif; }
+    .bottom-row { margin-top: 32px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+    .ledger-col { width: 148mm; max-width: 148mm; }
+    table.ledger { width: 100%; border-collapse: collapse; font-size: 7.5pt; font-family: 'Calibri',Calibri,sans-serif; }
+    table.ledger th, table.ledger td { border: 1px solid #cbd5e1; padding: 2px 5px; }
+    table.ledger th { background: #f0f4f8; font-weight: bold; text-align: left; }
+    table.ledger td.r, table.ledger th.r { text-align: right; }
+    .sig-col { width: 40%; font-size: 9pt; color: #64748b; font-family: 'Calibri',Calibri,sans-serif; }
+    .sig-col div { margin-bottom: 18px; border-bottom: 1px solid #94a3b8; padding-bottom: 2px; }
     @media print {
-      body { padding: 0; padding-top: 30mm; }
       button { display: none; }
     }
   </style>
 </head>
 <body>
+  <img src="/Header.png" class="doc-header" alt="Alpha Line Cargo W.L.L" />
   <h1>Goods Receipt Note</h1>
   <div class="subtitle">Alpha Line Cargo W.L.L — Warehouse Receipt</div>
  <div class="sub">Alpha Line Cargo W.L.L— Warehouse Receipt</div>
@@ -281,10 +320,13 @@ const printGRN = (grn: GRNFull) => {
     </tbody>
   </table>
 
-  <div class="footer">
-    <span>Received By: ________________________</span>
-    <span>Signature: ________________________</span>
-    <span>Date: ________________________</span>
+  <div class="bottom-row">
+    <div class="ledger-col">${ledgerHtml || ""}</div>
+    <div class="sig-col">
+      <div>Received By: ________________________</div>
+      <div>Signature: ________________________</div>
+      <div>Date: ________________________</div>
+    </div>
   </div>
 
   <script>window.onload = () => window.print();</script>
@@ -764,6 +806,16 @@ export default function GRNTab() {
               </div>
               <p className="text-xs text-gray-400 mt-1.5">{cargoRows.length} row{cargoRows.length !== 1 ? "s" : ""} · max 10 per GRN</p>
             </div>
+
+            {/* Stock ledger — running IN/OUT/Balance per commodity for this customer */}
+            {customerId && (
+              <div>
+                <h4 className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Inventory Tracking</h4>
+                {Array.from(new Set(cargoRows.map(r => r.commodity.trim()).filter(Boolean))).map(c => (
+                  <StockLedgerPanel key={c} customerId={customerId} commodity={c} />
+                ))}
+              </div>
+            )}
 
             {/* Actions */}
             <div className="flex items-center justify-end gap-3 pt-1">

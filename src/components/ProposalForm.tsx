@@ -49,8 +49,9 @@ export default function ProposalForm({ onSuccess, editingProposal }: ProposalFor
     volume: '',
     export_documentation: 'On Shippers scope',
     origin_border_clearance_fee: 'Against actual payment receipts',
-    transit_border_clearance_fee: 'On Consignee Scope',
+    destination_border_clearance_fee: 'On Consignee Scope',   // row 7 — NEW field
     permission_naquel_toll_charges: '',
+    transit_border_clearance_fee: 'On Consignee Scope',        // row 9 — existing field, now correctly used
     required_documents: 'Commercial Invoice, Packing List, Certificate of Origin, Export Certificates(if applicable)',
     other_documents: 'Subject to nature of Shipping Documents',
     return_freight: '80% of Land Freight',
@@ -83,8 +84,9 @@ export default function ProposalForm({ onSuccess, editingProposal }: ProposalFor
         volume: editingProposal.volume || '',
         export_documentation: editingProposal.export_documentation || 'On Shippers scope',
         origin_border_clearance_fee: editingProposal.origin_border_clearance_fee || 'Against actual payment receipts',
-        transit_border_clearance_fee: editingProposal.transit_border_clearance_fee || 'On Consignee Scope',
+        destination_border_clearance_fee: editingProposal.destination_border_clearance_fee || 'On Consignee Scope',
         permission_naquel_toll_charges: editingProposal.permission_naquel_toll_charges || '',
+        transit_border_clearance_fee: editingProposal.transit_border_clearance_fee || 'On Consignee Scope',
         required_documents: editingProposal.required_documents || 'Commercial Invoice, Packing List, Certificate of Origin, Export Certificates(if applicable)',
         other_documents: editingProposal.other_documents || 'Subject to nature of Shipping Documents',
         return_freight: editingProposal.return_freight || '80% of Land Freight',
@@ -131,21 +133,22 @@ export default function ProposalForm({ onSuccess, editingProposal }: ProposalFor
       ['4.', 'Commodity, Packing, Volume, Weight', `${proposal.commodity || ''}, ${proposal.packing || ''}, ${proposal.volume || ''}, ${proposal.weight || ''}`],
       ['5.', 'Export documentation', proposal.export_documentation || 'On Shippers scope'],
       ['6.', 'Origin Border Clearance & Fee', proposal.origin_border_clearance_fee || 'Against actual payment receipts'],
-      ['7.', 'Destination Border Clearance & Fee', proposal.transit_border_clearance_fee || 'On Consignee Scope'],
+      ['7.', 'Destination Border Clearance & Fee', proposal.destination_border_clearance_fee || 'On Consignee Scope'],
       ['8.', 'Permission Charges & Toll Charges\nNaqel charges', proposal.permission_naquel_toll_charges || 'Client Scope (if applicable)'],
-      ['9.', 'Destination Customs Duty & Govt: Fee', 'On Consignee or their clearing agent scope.'],
-      ['10.', 'Transit Time', 'Days under usual conditions'],
-      ['11.', 'Required Documents', proposal.required_documents || 'Commercial Invoice, Certificate of Origin, Packing List, Export Certificates - as per cargo spec.'],
-      ['12.', 'Other Requirements', proposal.other_documents || 'Subject to nature of cargo'],
-      ['13.', 'Return Freight (if cargo returns from the border)', proposal.return_freight || '80% of quoted freight + VAT (if applicable)'],
-      ['14.', 'Free Time', ''],
+      ['9.', 'Transit Border Clearance & Fee', proposal.transit_border_clearance_fee || 'On Consignee Scope'],
+      ['10.', 'Destination Customs Duty & Govt: Fee', 'On Consignee or their clearing agent scope.'],
+      ['11.', 'Transit Time', 'Days under usual conditions'],
+      ['12.', 'Required Documents', proposal.required_documents || 'Commercial Invoice, Certificate of Origin, Packing List, Export Certificates - as per cargo spec.'],
+      ['13.', 'Other Requirements', proposal.other_documents || 'Subject to nature of cargo'],
+      ['14.', 'Return Freight (if cargo returns from the border)', proposal.return_freight || '80% of quoted freight + VAT (if applicable)'],
+      ['15.', 'Free Time', ''],
       ['', 'For Loading & offloading', proposal.free_time_loading || '2 Hours'],
       ['', 'For Exit Border', proposal.free_time_origin_border || '12 Hours'],
       ['', 'For destination Border & Fasah', proposal.free_time_destination_border || '24 Hours'],
-      ['15', 'Detention & Delay Charges', proposal.detention_charges || 'AED:500/Day for first 7 days'],
-      ['16.', 'Payment Terms', proposal.payment_terms || 'Cash on Deliver (COD)'],
-      ['17.', 'Quote Validity', proposal.validity || '7 days from the date of Quote'],
-      ['18.', 'Other Documents required', proposal.notes || 'Subject to nature of Cargo'],
+      ['16.', 'Detention & Delay Charges', proposal.detention_charges || 'AED:500/Day for first 7 days'],
+      ['17.', 'Payment Terms', proposal.payment_terms || 'Cash on Deliver (COD)'],
+      ['18.', 'Quote Validity', proposal.validity || '7 days from the date of Quote'],
+      ['19.', 'Other Documents required', proposal.notes || 'Subject to nature of Cargo'],
     ];
 
     const htmlTable = `
@@ -244,7 +247,7 @@ We hope the above proposal meets your needs and budget considerations.
         if (error) throw error;
       }
 
-      setFormData({
+      const emptyForm = {
         customer_id: '',
         land_freight: '',
         currency: defaultCurrency,
@@ -258,8 +261,9 @@ We hope the above proposal meets your needs and budget considerations.
         volume: '',
         export_documentation: 'On Shippers scope',
         origin_border_clearance_fee: 'Against actual payment receipts',
-        transit_border_clearance_fee: 'On Consignee Scope',
+        destination_border_clearance_fee: 'On Consignee Scope',
         permission_naquel_toll_charges: '',
+        transit_border_clearance_fee: 'On Consignee Scope',
         required_documents: 'Commercial Invoice, Packing List, Certificate of Origin, Export Certificates(if applicable)',
         other_documents: 'Subject to nature of Shipping Documents',
         return_freight: '80% of Land Freight',
@@ -270,7 +274,9 @@ We hope the above proposal meets your needs and budget considerations.
         payment_terms: '',
         validity: '',
         notes: '',
-      });
+      };
+
+      setFormData(emptyForm);
 
       // fetch the saved proposal to get quote_number and created_at
       let savedProposal = null;
@@ -606,21 +612,21 @@ We hope the above proposal meets your needs and budget considerations.
                 value={formData.origin_border_clearance_fee}
                 onChange={handleChange}
                 className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
-                placeholder="e.g., $500"
+                placeholder="e.g., Against actual payment receipts"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Transit Border Clearance & Fee
+                Destination Border Clearance & Fee
               </label>
               <input
-                name="transit_border_clearance_fee"
+                name="destination_border_clearance_fee"
                 type="text"
-                value={formData.transit_border_clearance_fee}
+                value={formData.destination_border_clearance_fee}
                 onChange={handleChange}
                 className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
-                placeholder="e.g., $300"
+                placeholder="e.g., On Consignee Scope"
               />
             </div>
 
@@ -634,7 +640,21 @@ We hope the above proposal meets your needs and budget considerations.
                 value={formData.permission_naquel_toll_charges}
                 onChange={handleChange}
                 className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
-                placeholder="e.g., $150"
+                placeholder="e.g., Client Scope (if applicable)"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Transit Border Clearance & Fee
+              </label>
+              <input
+                name="transit_border_clearance_fee"
+                type="text"
+                value={formData.transit_border_clearance_fee}
+                onChange={handleChange}
+                className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
+                placeholder="e.g., On Consignee Scope"
               />
             </div>
 
@@ -685,7 +705,7 @@ We hope the above proposal meets your needs and budget considerations.
                 value={formData.return_freight}
                 onChange={handleChange}
                 className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
-                placeholder="e.g., $1200"
+                placeholder="e.g., 80% of Land Freight"
               />
             </div>
 
@@ -699,7 +719,7 @@ We hope the above proposal meets your needs and budget considerations.
                 value={formData.free_time_loading}
                 onChange={handleChange}
                 className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
-                placeholder="e.g., 2 hours"
+                placeholder="e.g., 4 Hrs"
               />
             </div>
 
@@ -713,7 +733,7 @@ We hope the above proposal meets your needs and budget considerations.
                 value={formData.free_time_origin_border}
                 onChange={handleChange}
                 className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
-                placeholder="e.g., 24 hours"
+                placeholder="e.g., 4 Hrs"
               />
             </div>
 
@@ -727,7 +747,7 @@ We hope the above proposal meets your needs and budget considerations.
                 value={formData.free_time_destination_border}
                 onChange={handleChange}
                 className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all outline-none"
-                placeholder="e.g., 24 hours"
+                placeholder="e.g., 4 Hrs"
               />
             </div>
 
@@ -818,8 +838,9 @@ We hope the above proposal meets your needs and budget considerations.
                 volume: '',
                 export_documentation: 'On Shippers scope',
                 origin_border_clearance_fee: 'Against actual payment receipts',
-                transit_border_clearance_fee: 'On Consignee Scope',
+                destination_border_clearance_fee: 'On Consignee Scope',
                 permission_naquel_toll_charges: '',
+                transit_border_clearance_fee: 'On Consignee Scope',
                 required_documents: 'Commercial Invoice, Packing List, Certificate of Origin, Export Certificates(if applicable)',
                 other_documents: 'Subject to nature of Shipping Documents',
                 return_freight: '80% of Land Freight',
