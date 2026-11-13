@@ -36,12 +36,16 @@ interface CompanySettings {
   swift: string;
   footer_image_url: string;
   invoice_notes: string;
+  vat_no?: string;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const LOGO_URL    = 'https://aeqrkeoxeluiypodczmv.supabase.co/storage/v1/object/public/company-assets/Alpha_Arrow_Logo.png';
 const DEFAULT_VAT = '10';
+// Company VAT registration number shown in the header, after the email line.
+// Used when company_settings has no vat_no value. Leave '' to hide the line.
+const COMPANY_VAT_NO = '220026457000002';
 
 const DEFAULT_SETTINGS: CompanySettings = {
   company_name:     'Alpha Line Cargo W.L.L',
@@ -142,6 +146,8 @@ function buildInvoiceHTML(p: {
   const dueDateRow   = p.due_date   ? `<tr><td class="ml">Due Date</td><td class="mv">${formatDate(p.due_date)}</td></tr>` : '';
   const agreementRow = p.agreementNo ? `<tr><td class="ml">Reference</td><td class="mv">${p.agreementNo}</td></tr>` : '';
   const addrHTML     = p.customerAddress ? p.customerAddress.replace(/\n/g, '<br/>') : '';
+  const vatNo        = (s.vat_no || COMPANY_VAT_NO || '').trim();
+  const vatNoHTML    = vatNo ? `<br/>VAT No.: ${vatNo}` : '';
 
   const notesHTML = p.notes ? `
     <div style="margin-top:20px">
@@ -239,7 +245,7 @@ body { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 
   </div>
   <div class="header-right">
     <div class="co-name">${s.company_name}</div>
-    <div class="co-detail">${s.address}<br/>${s.phone}<br/>${s.email}</div>
+    <div class="co-detail">${s.address}<br/>${s.phone}<br/>${s.email}${vatNoHTML}</div>
   </div>
 </div>
 
