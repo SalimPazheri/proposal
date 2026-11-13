@@ -147,7 +147,7 @@ function buildInvoiceHTML(p: {
   const agreementRow = p.agreementNo ? `<tr><td class="ml">Reference</td><td class="mv">${p.agreementNo}</td></tr>` : '';
   const addrHTML     = p.customerAddress ? p.customerAddress.replace(/\n/g, '<br/>') : '';
   const vatNo        = (s.vat_no || COMPANY_VAT_NO || '').trim();
-  const vatNoHTML    = vatNo ? `<br/>VAT No.: ${vatNo}` : '';
+  const vatNoHTML    = vatNo ? `<br/><span class="vat-no">VAT No.: ${vatNo}</span>` : '';
 
   const notesHTML = p.notes ? `
     <div style="margin-top:20px">
@@ -202,6 +202,7 @@ body { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-size: 
   .header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
   .header-left img { height:60px; width:60px; object-fit:contain; display:block; margin-bottom:10px; background:#f5f5f5; border-radius:6px; padding:4px; }
   .invoice-title { font-size:28pt; font-weight:800; letter-spacing:1px; color:#1a1a1a; line-height:1; }
+  .vat-no { background:#ffeb3b; color:#1a1a1a; font-weight:600; padding:2px 6px; border-radius:2px; }
   .header-right { text-align:right; }
   .header-right .co-name { font-size:11pt; font-weight:600; color:#1a1a1a; margin-bottom:5px; }
   .header-right .co-detail { font-size:8.5pt; color:#666; line-height:1.9; }
